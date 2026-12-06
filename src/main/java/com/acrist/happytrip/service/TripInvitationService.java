@@ -12,22 +12,15 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.Base64;
-import java.util.HexFormat;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class TripInvitationService {
 
-    private static final SecureRandom RANDOM = new SecureRandom();
     private static final Duration LIFETIME = Duration.ofDays(7);
 
     private final TripInvitationRepository tripInvitationRepository;
@@ -49,14 +42,11 @@ public class TripInvitationService {
             );
         }
 
-        byte[] randomBytes = new byte[32];
-        RANDOM.nextBytes(randomBytes);
-
-        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes);
+        String token = InvitationTokens.generate();
 
         Instant expiredAt = Instant.now().plus(LIFETIME);
         TripInvitation tripInvitation = tripInvitationRepository
-                .save(new TripInvitation(member.getTrip(), hash(token), expiredAt));
+                .save(new TripInvitation(member.getTrip(), InvitationTokens.hash(token), expiredAt));
 
         return new CreatedInvitation(tripInvitation.getId(), token, expiredAt);
     }
@@ -64,7 +54,7 @@ public class TripInvitationService {
     @Transactional(readOnly = true)
     public InvitationPreview preview(String token){
         TripInvitation invitation = tripInvitationRepository
-                .findByTokenHash(hash(token))
+                .findByTokenHash(InvitationTokens.hash(token))
                 .filter(value -> value.isActiveAt(Instant.now()))
                 .orElseThrow(() -> new NotFoundException("Приглашение не найдено или истекло"));
 
@@ -80,7 +70,7 @@ public class TripInvitationService {
 
     @Transactional
     public UUID accept(String token, String email){
-        String tokenHash = hash(token);
+        String tokenHash = InvitationTokens.hash(token);
         UUID tripId = tripInvitationRepository.findTripIdByTokenHash(tokenHash)
                 .orElseThrow(() -> new NotFoundException("Приглашение не найдено или истекло"));
         Trip trip = lockTrip(tripId);
@@ -125,16 +115,6 @@ public class TripInvitationService {
     private Trip lockTrip(UUID tripId) {
         return tripRepository.findByIdForUpdate(tripId)
                 .orElseThrow(() -> new NotFoundException("Поездка не найдена"));
-    }
-
-    private static String hash(String token){
-        try{
-            byte[] digest = MessageDigest.getInstance("SHA-256")
-                    .digest(token.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(digest);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalArgumentException("SHA-256 не доступен", e);
-        }
     }
 
     public record CreatedInvitation(UUID id, String token, Instant expiresAt){}

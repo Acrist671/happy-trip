@@ -42,6 +42,33 @@ export interface CreatedInvitation {
   expiresAt: string
 }
 
+export type EventStatus = 'UPCOMING' | 'STARTED' | 'COMPLETED' | 'CANCELLED'
+
+export interface EventFields {
+  title: string
+  venue: string
+  startsAt: string
+  timeZone: string
+  description: string | null
+  url: string | null
+  estimatedCost: number | null
+  currency: string | null
+}
+
+export interface EventSummary extends Pick<EventFields, 'title' | 'venue' | 'startsAt' | 'timeZone'> {
+  id: string
+  organizerId: string
+  status: EventStatus
+}
+
+export interface SingleEvent extends EventFields, EventSummary {
+  memberCount: number
+  members: { userId: string; displayName: string }[]
+}
+
+type EventInvitationPreview = EventFields & { status: EventStatus; expiresAt: string }
+type ActiveEventInvitation = Pick<CreatedInvitation, 'id' | 'expiresAt'>
+
 export interface IdeaFields {
   title: string
   description: string
@@ -177,6 +204,14 @@ function scheduleEndpoint(tripId: string) {
   return '/trips/' + encodeURIComponent(tripId) + '/schedule'
 }
 
+function eventEndpoint(eventId: string) {
+  return '/events/' + encodeURIComponent(eventId)
+}
+
+function eventInvitationEndpoint(token: string) {
+  return '/event-invitations/' + encodeURIComponent(token)
+}
+
 export const api = {
   getCurrentUser: (signal?: AbortSignal) => readJson<User>('/users/me', { signal }),
 
@@ -243,6 +278,46 @@ export const api = {
       { method: 'DELETE', csrf: true },
     )
   },
+
+  myEvents: (signal: AbortSignal) => readJson<EventSummary[]>('/users/me/events', { signal }),
+
+  event: (eventId: string, signal: AbortSignal) => readJson<SingleEvent>(eventEndpoint(eventId), { signal }),
+
+  createEvent: (fields: EventFields) =>
+    readJson<SingleEvent>('/events', { method: 'POST', body: fields, csrf: true }),
+
+  updateEvent: (eventId: string, fields: Partial<EventFields>) =>
+    readJson<SingleEvent>(eventEndpoint(eventId), { method: 'PATCH', body: fields, csrf: true }),
+
+  completeEvent: (eventId: string) =>
+    readJson<SingleEvent>(eventEndpoint(eventId) + '/complete', { method: 'POST', csrf: true }),
+
+  cancelEvent: (eventId: string) =>
+    readJson<SingleEvent>(eventEndpoint(eventId) + '/cancel', { method: 'POST', csrf: true }),
+
+  async activeEventInvitation(eventId: string, signal: AbortSignal) {
+    try {
+      return await readJson<ActiveEventInvitation>(eventEndpoint(eventId) + '/invitations', { signal })
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return null
+      throw error
+    }
+  },
+
+  createEventInvitation: (eventId: string) =>
+    readJson<CreatedInvitation>(eventEndpoint(eventId) + '/invitations', { method: 'POST', csrf: true }),
+
+  async revokeEventInvitation(eventId: string, invitationId: string) {
+    await request(eventEndpoint(eventId) + '/invitations/' + encodeURIComponent(invitationId), {
+      method: 'DELETE', csrf: true,
+    })
+  },
+
+  eventInvitation: (token: string, signal: AbortSignal) =>
+    readJson<EventInvitationPreview>(eventInvitationEndpoint(token), { signal }),
+
+  acceptEventInvitation: (token: string) =>
+    readJson<{ eventId: string }>(eventInvitationEndpoint(token) + '/accept', { method: 'POST', csrf: true }),
 
   ideas: (tripId: string, signal: AbortSignal) =>
     readJson<Idea[]>(tripIdeasEndpoint(tripId), { signal }),

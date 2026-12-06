@@ -1,9 +1,7 @@
 package com.acrist.happytrip.controller;
 
-import com.acrist.happytrip.repository.UserRepository;
 import com.acrist.happytrip.service.TripInvitationService;
 import com.acrist.happytrip.service.TripInvitationService.CreatedInvitation;
-import com.acrist.happytrip.service.TripInvitationService.InvitationPreview;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

@@ -34,7 +34,9 @@ public class SecurityConfig {
                                 "/api/v1/auth/login"
                         ).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/csrf").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/invitations/{token}").permitAll()
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/invitations/{token}",
+                                "/api/v1/event-invitations/{token}").permitAll()
                         .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated()
                 )
