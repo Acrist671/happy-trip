@@ -1,7 +1,6 @@
 package com.acrist.happytrip.repository;
 
 import com.acrist.happytrip.data.TripMember;
-import com.acrist.happytrip.data.TripRole;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -15,8 +14,6 @@ public interface TripMemberRepository extends JpaRepository<TripMember, UUID> {
 
     boolean existsByTrip_IdAndUser_Id(UUID tripId, UUID userId);
 
-    Optional<TripMember> findByTrip_IdAndRole(UUID tripId, TripRole role);
-
     long countByTrip_Id(UUID tripId);
 
     @EntityGraph(attributePaths = "trip")
@@ -24,9 +21,6 @@ public interface TripMemberRepository extends JpaRepository<TripMember, UUID> {
 
     @EntityGraph(attributePaths = "trip")
     List<TripMember> findAllByUser_EmailIgnoreCase(String email);
-
-    @EntityGraph(attributePaths = "trip")
-    List<TripMember> findAllByUser_Id(UUID userId);
 
     @EntityGraph(attributePaths = "user")
     List<TripMember> findAllByTrip_Id(UUID tripId);

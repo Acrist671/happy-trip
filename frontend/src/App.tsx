@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { ReactNode, SubmitEvent } from 'react'
-import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { api, errorMessage, isUnauthorized } from './api'
 import type { Membership, Trip, TripFields, User } from './api'
+import { EventInvitationRoute, eventInvitationPath } from './EventInvitation'
+import { CreateEventPage, EventDetailRoute, EventList } from './Events'
 import { InvitationRoute, TripInvitationPanel, invitationPath } from './Invitation'
 import { IdeaRoute, TripIdeas } from './Ideas'
 import { LoadError, Notice } from './feedback'
@@ -79,7 +81,7 @@ function AuthPage({ onSignIn, sessionMessage, returnPath }: AuthPageProps) {
           {returnPath && <Link className="back-link" to={returnPath}>К приглашению</Link>}
           <h1 id="auth-heading">{registering ? 'Создать аккаунт' : 'Войти'}</h1>
           <p className="muted">
-            {registering ? 'Начните планировать первую поездку.' : 'Откройте свои поездки.'}
+            {registering ? 'Планируйте встречи и поездки с друзьями.' : 'Откройте свои поездки и мероприятия.'}
           </p>
           {(error || sessionMessage) && <Notice>{error || sessionMessage}</Notice>}
           <form onSubmit={submit}>
@@ -301,15 +303,16 @@ function CheckingSession() {
   return <main className="page"><p className="loading" role="status">Проверяем сессию…</p></main>
 }
 
-function InvitationLoginRoute({ user, checkingSession, ...auth }: AuthPageProps & {
+function InvitationLoginRoute({ user, checkingSession, getInvitationPath = invitationPath, ...auth }: AuthPageProps & {
   user: User | null
   checkingSession: boolean
+  getInvitationPath?: (token: string) => string
 }) {
   const { token } = useParams<{ token: string }>()
   if (!token) return <Navigate to="/" replace />
   if (checkingSession) return <CheckingSession />
 
-  const returnPath = invitationPath(token)
+  const returnPath = getInvitationPath(token)
   return user
     ? <Navigate to={returnPath} replace />
     : <AuthPage {...auth} returnPath={returnPath} />
@@ -378,6 +381,12 @@ export default function App() {
       <header className="topbar">
         <Brand />
         {user && (
+          <nav className="app-nav" aria-label="Основная навигация">
+            <NavLink to="/">Поездки</NavLink>
+            <NavLink to="/events">Мероприятия</NavLink>
+          </nav>
+        )}
+        {user && (
           <div className="account">
             <span className="account-name">{user.displayName}</span>
             <button className="button secondary logout" type="button" disabled={signingOut}
@@ -396,6 +405,20 @@ export default function App() {
           <InvitationLoginRoute user={user} checkingSession={checkingSession}
             onSignIn={signIn} sessionMessage={sessionMessage} />
         } />
+        <Route path="/event-invitations/:token" element={
+          <EventInvitationRoute user={user} checkingSession={checkingSession} onUnauthorized={sessionExpired} />
+        } />
+        <Route path="/event-invitations/:token/login" element={
+          <InvitationLoginRoute user={user} checkingSession={checkingSession} getInvitationPath={eventInvitationPath}
+            onSignIn={signIn} sessionMessage={sessionMessage} />
+        } />
+        <Route path="/events" element={privatePage(
+          user && <EventList currentUserId={user.id} onUnauthorized={sessionExpired} />,
+        )} />
+        <Route path="/events/new" element={privatePage(<CreateEventPage onUnauthorized={sessionExpired} />)} />
+        <Route path="/events/:eventId" element={privatePage(
+          user && <EventDetailRoute currentUserId={user.id} onUnauthorized={sessionExpired} />,
+        )} />
         <Route path="/" element={privatePage(<TripList onUnauthorized={sessionExpired} />)} />
         <Route path="/trips/new" element={privatePage(<CreateTripPage onUnauthorized={sessionExpired} />)} />
         <Route path="/trips/:tripId" element={

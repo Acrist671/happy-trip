@@ -17,7 +17,6 @@ public interface TripRepository extends JpaRepository<Trip, UUID>{
     @Query("select t from Trip t where t.id = :tripId")
     Optional<Trip> findByIdForUpdate(@Param("tripId") UUID uuid);
 
-    // PostgreSQL cascades the delete. Clear the persistence context of the removed entities.
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from Trip t where t.id = :tripId")
     void deleteTripById(@Param("tripId") UUID tripId);

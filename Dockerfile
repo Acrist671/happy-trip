@@ -1,12 +1,12 @@
-FROM eclipse-temurin:21-jdk AS build
+# Match the Gradle version in gradle/wrapper/gradle-wrapper.properties.
+FROM gradle:9.8.2-jdk21 AS build
 WORKDIR /app
 
 COPY gradle/ gradle/
-COPY gradlew build.gradle settings.gradle ./
-RUN chmod +x gradlew
+COPY build.gradle settings.gradle ./
 
 COPY src/ src/
-RUN ./gradlew bootJar --no-daemon
+RUN gradle bootJar --no-daemon
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { errorMessage, isUnauthorized } from './api'
 
 export type OnUnauthorized = () => void
@@ -30,5 +30,6 @@ export function useResource<T>(
     return () => controller.abort()
   }, [load, onUnauthorized, attempt])
 
-  return { state, retry: () => setAttempt((value) => value + 1) }
+  const retry = useCallback(() => setAttempt((value) => value + 1), [])
+  return { state, retry }
 }
