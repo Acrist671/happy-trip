@@ -30,6 +30,10 @@ public class Event {
     @Column(nullable = false, length = 100)
     private String venue;
 
+    private Double latitude;
+
+    private Double longitude;
+
     @Column(name = "starts_at", nullable = false)
     private Instant startsAt;
 
@@ -62,6 +66,8 @@ public class Event {
             User organizer,
             String title,
             String venue,
+            Double latitude,
+            Double longitude,
             Instant startsAt,
             String timeZone,
             String description,
@@ -70,13 +76,15 @@ public class Event {
             String currency
     ) {
         this.organizer = organizer;
-        update(title, venue, startsAt, timeZone, description, url, estimatedCost, currency);
+        update(title, venue, latitude, longitude, startsAt, timeZone, description, url, estimatedCost, currency);
     }
 
-    public void update(String title, String venue, Instant startsAt, String timeZone,
+    public void update(String title, String venue, Double latitude, Double longitude, Instant startsAt, String timeZone,
                        String description, String url, BigDecimal estimatedCost, String currency) {
         this.title = title;
         this.venue = venue;
+        this.latitude = latitude;
+        this.longitude = longitude;
         this.startsAt = startsAt;
         this.timeZone = timeZone;
         this.description = description;

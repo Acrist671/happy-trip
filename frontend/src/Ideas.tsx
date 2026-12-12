@@ -3,6 +3,7 @@ import type { SubmitEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ApiError, api, errorMessage, isUnauthorized } from './api'
 import type { Idea, IdeaFields } from './api'
+import { CurrencySelect } from './CurrencySelect'
 import { IdeaComments } from './IdeaComments'
 import { LoadError, Notice } from './feedback'
 import { useResource } from './useResource'
@@ -105,8 +106,7 @@ function IdeaEditor({ initial, submitLabel, busy, onSubmit, onCancel }: {
           </label>
           <label>
             Валюта
-            <input name="currency" pattern="[A-Za-z]{3}" maxLength={3}
-              defaultValue={initial?.currency ?? ''} placeholder="RUB" />
+            <CurrencySelect initialCurrency={initial?.currency} />
           </label>
         </div>
         <label>

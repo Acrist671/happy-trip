@@ -1,4 +1,4 @@
-import type { EventFields, EventStatus } from './api'
+import type { EventInformation, EventStatus } from './api'
 import { createScheduleClock, formatScheduleDay } from './scheduleTime'
 
 export const eventStatusLabels: Record<EventStatus, string> = {
@@ -34,7 +34,7 @@ function venueLink(value: string | null) {
   }
 }
 
-export function EventFacts({ venue, startsAt, timeZone, description, url, estimatedCost, currency }: EventFields) {
+export function EventFacts({ venue, startsAt, timeZone, description, url, estimatedCost, currency }: EventInformation) {
   const link = venueLink(url)
   const cost = estimatedCost !== null && currency
     ? new Intl.NumberFormat('ru-RU', { style: 'currency', currency }).format(estimatedCost)

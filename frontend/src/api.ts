@@ -44,7 +44,12 @@ export interface CreatedInvitation {
 
 export type EventStatus = 'UPCOMING' | 'STARTED' | 'COMPLETED' | 'CANCELLED'
 
-export interface EventFields {
+export interface EventLocation {
+  latitude: number
+  longitude: number
+}
+
+export interface EventInformation {
   title: string
   venue: string
   startsAt: string
@@ -53,6 +58,11 @@ export interface EventFields {
   url: string | null
   estimatedCost: number | null
   currency: string | null
+}
+
+export interface EventFields extends EventInformation {
+  latitude: number | null
+  longitude: number | null
 }
 
 export interface EventSummary extends Pick<EventFields, 'title' | 'venue' | 'startsAt' | 'timeZone'> {
@@ -66,7 +76,7 @@ export interface SingleEvent extends EventFields, EventSummary {
   members: { userId: string; displayName: string }[]
 }
 
-type EventInvitationPreview = EventFields & { status: EventStatus; expiresAt: string }
+type EventInvitationPreview = EventInformation & { status: EventStatus; expiresAt: string }
 type ActiveEventInvitation = Pick<CreatedInvitation, 'id' | 'expiresAt'>
 
 export interface IdeaFields {

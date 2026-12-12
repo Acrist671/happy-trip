@@ -13,6 +13,8 @@ public record EventResponse(
         UUID organizerId,
         String title,
         String venue,
+        Double latitude,
+        Double longitude,
         Instant startsAt,
         String timeZone,
         String description,
@@ -29,7 +31,8 @@ public record EventResponse(
                 .toList();
         return new EventResponse(
                 event.getId(), event.getOrganizer().getId(),
-                event.getTitle(), event.getVenue(), event.getStartsAt(), event.getTimeZone(),
+                event.getTitle(), event.getVenue(), event.getLatitude(), event.getLongitude(),
+                event.getStartsAt(), event.getTimeZone(),
                 event.getDescription(), event.getUrl(), event.getEstimatedCost(), event.getCurrency(),
                 event.statusAt(now), members.size(), members
         );

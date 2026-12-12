@@ -14,6 +14,9 @@ public record CreateEventRequest(
         @Size(max = 100, message = "Место не должно превышать 100 символов")
         String venue,
 
+        Double latitude,
+        Double longitude,
+
         @NotNull(message = "Укажите время начала")
         Instant startsAt,
 

@@ -1,16 +1,15 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import type { ReactNode, SubmitEvent } from 'react'
 import { errorMessage, isUnauthorized } from './api'
 import type { TripFields } from './api'
 import { Notice } from './feedback'
 import { createScheduleClock } from './scheduleTime'
+import { defaultTimeZone, TimeZoneSelect } from './TimeZoneSelect'
 import type { OnUnauthorized } from './useResource'
 
-const timeZones = typeof Intl.supportedValuesOf === 'function'
-  ? Intl.supportedValuesOf('timeZone')
-  : []
-
 function todayInTimeZone(timeZone: string) {
+  if (!timeZone) return undefined
+
   try {
     return createScheduleClock(timeZone).day(new Date().toISOString())
   } catch (error) {
@@ -31,10 +30,7 @@ type TripFormProps = {
 }
 
 export function TripForm({ initial, onSave, onUnauthorized, cancel }: TripFormProps) {
-  const timeZonesId = useId()
-  const [timeZone, setTimeZone] = useState(
-    () => initial?.timeZone ?? (Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'),
-  )
+  const [timeZone, setTimeZone] = useState(initial?.timeZone ?? defaultTimeZone)
   const [startDate, setStartDate] = useState(initial?.startDate ?? '')
   const [endDate, setEndDate] = useState(initial?.endDate ?? '')
   const [busy, setBusy] = useState(false)
@@ -96,11 +92,7 @@ export function TripForm({ initial, onSave, onUnauthorized, cancel }: TripFormPr
         </label>
         <label>
           Часовой пояс
-          <input name="timeZone" list={timeZonesId} required maxLength={40}
-            value={timeZone} onInput={(event) => setTimeZone(event.currentTarget.value)} />
-          <datalist id={timeZonesId}>
-            {timeZones.map((zone) => <option key={zone} value={zone} />)}
-          </datalist>
+          <TimeZoneSelect value={timeZone} initialTimeZone={initial?.timeZone} onChange={setTimeZone} />
         </label>
         <div className="date-row">
           <label>

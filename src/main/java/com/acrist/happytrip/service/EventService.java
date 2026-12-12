@@ -37,7 +37,8 @@ import java.util.UUID;
 public class EventService {
 
     private static final Set<String> EDITABLE_FIELDS = Set.of(
-            "title", "venue", "startsAt", "timeZone", "description", "url", "estimatedCost", "currency"
+            "title", "venue", "latitude", "longitude", "startsAt", "timeZone",
+            "description", "url", "estimatedCost", "currency"
     );
 
     private final EventRepository eventRepository;
@@ -54,7 +55,8 @@ public class EventService {
         CreateEventRequest details = validateAndNormalize(request, now);
         User organizer = requireUser(email);
         Event event = eventRepository.save(new Event(
-                organizer, details.title(), details.venue(), details.startsAt(), details.timeZone(),
+                organizer, details.title(), details.venue(), details.latitude(), details.longitude(),
+                details.startsAt(), details.timeZone(),
                 details.description(), details.url(), details.estimatedCost(), details.currency()
         ));
         EventMember membership = eventMemberRepository.save(new EventMember(event, organizer));
@@ -89,7 +91,8 @@ public class EventService {
             eventInvitationRepository.findActiveByEventId(eventId, now)
                     .ifPresent(invitation -> invitation.changeExpiry(details.startsAt()));
         }
-        event.update(details.title(), details.venue(), details.startsAt(), details.timeZone(),
+        event.update(details.title(), details.venue(), details.latitude(), details.longitude(),
+                details.startsAt(), details.timeZone(),
                 details.description(), details.url(), details.estimatedCost(), details.currency());
         return response(event, now);
     }
@@ -186,7 +189,8 @@ public class EventService {
         CreateEventRequest updated;
         try {
             ObjectNode merged = jsonMapper.valueToTree(new CreateEventRequest(
-                    event.getTitle(), event.getVenue(), event.getStartsAt(), event.getTimeZone(),
+                    event.getTitle(), event.getVenue(), event.getLatitude(), event.getLongitude(),
+                    event.getStartsAt(), event.getTimeZone(),
                     event.getDescription(), event.getUrl(), event.getEstimatedCost(), event.getCurrency()
             ));
             merged.setAll(patch);
@@ -218,12 +222,22 @@ public class EventService {
             throw new BadRequestException("Укажите сумму и валюту вместе");
         }
 
+        Double latitude = request.latitude();
+        Double longitude = request.longitude();
+        if ((latitude == null) != (longitude == null)) {
+            throw new BadRequestException("Укажите широту и долготу вместе");
+        }
+        if (latitude != null && !(latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180)) {
+            throw new BadRequestException("Укажите допустимую широту и долготу");
+        }
+
         String url = optionalText(request.url());
         if (url != null) {
             validateUrl(url);
         }
 
-        return new CreateEventRequest(request.title().strip(), request.venue().strip(), startsAt, zone.getId(),
+        return new CreateEventRequest(request.title().strip(), request.venue().strip(), latitude, longitude,
+                startsAt, zone.getId(),
                 optionalText(request.description()), url, request.estimatedCost(), request.currency());
     }
 
