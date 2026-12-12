@@ -207,7 +207,7 @@ class EventApiTests extends ApiTestSupport {
 
     private UUID createEvent(TestUser organizer) throws Exception {
         var response = create(organizer, START).andExpect(status().isCreated()).andReturn().getResponse();
-        return UUID.fromString(jsonMapper.readTree(response.getContentAsByteArray()).path("id").asText());
+        return UUID.fromString(jsonMapper.readTree(response.getContentAsByteArray()).path("id").asString());
     }
 
     private CreatedInvitation invite(TestUser organizer, UUID eventId) throws Exception {

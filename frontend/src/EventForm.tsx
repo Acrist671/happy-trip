@@ -1,18 +1,19 @@
 import { useState } from 'react'
 import type { ReactNode, SubmitEvent } from 'react'
 import { errorMessage, isUnauthorized } from './api'
-import type { EventFields } from './api'
-import {
-  commonCurrencies, currencyLabel, otherCurrencies, russianTimeZones, timeZoneLabel, worldTimeZones,
-} from './eventFormOptions'
+import type { EventFields, EventLocation } from './api'
+import { CurrencySelect } from './CurrencySelect'
+import { EventMap, eventMapAvailable } from './EventMap'
 import { Notice } from './feedback'
 import { createScheduleClock } from './scheduleTime'
+import { defaultTimeZone, TimeZoneSelect } from './TimeZoneSelect'
 import type { OnUnauthorized } from './useResource'
 
-const deviceTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 const utcTime = new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit' })
 
 function scheduleClock(timeZone: string) {
+  if (!timeZone) return null
+
   try {
     return createScheduleClock(timeZone)
   } catch {
@@ -29,16 +30,14 @@ type EventFormProps = {
 
 export function EventForm({ initial, onSave, onUnauthorized, cancel }: EventFormProps) {
   const original = initial ? scheduleClock(initial.timeZone)?.toInput(initial.startsAt) : undefined
-  const [timeZone, setTimeZone] = useState(initial?.timeZone ?? deviceTimeZone)
-  const extraTimeZones = [...new Set([deviceTimeZone, initial?.timeZone])].filter(
-    (zone): zone is string => zone !== undefined && zone !== 'UTC'
-      && !russianTimeZones.includes(zone) && !worldTimeZones.includes(zone),
-  )
-  const savedCurrency = initial?.currency
-  const extraCurrency = savedCurrency && !commonCurrencies.includes(savedCurrency) && !otherCurrencies.includes(savedCurrency)
-    ? savedCurrency : null
+  const [timeZone, setTimeZone] = useState(initial?.timeZone ?? defaultTimeZone)
   const [startTime, setStartTime] = useState(original?.value ?? '')
   const [occurrence, setOccurrence] = useState(original?.occurrence ?? 0)
+  const [point, setPoint] = useState<EventLocation | null>(() =>
+    typeof initial?.latitude === 'number' && typeof initial.longitude === 'number'
+      ? { latitude: initial.latitude, longitude: initial.longitude } : null,
+  )
+  const [showMap, setShowMap] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const clock = scheduleClock(timeZone)
@@ -71,6 +70,8 @@ export function EventForm({ initial, onSave, onUnauthorized, cancel }: EventForm
       await onSave({
         title: field('title'),
         venue: field('venue'),
+        latitude: point?.latitude ?? null,
+        longitude: point?.longitude ?? null,
         startsAt,
         timeZone,
         description: field('description') || null,
@@ -100,6 +101,25 @@ export function EventForm({ initial, onSave, onUnauthorized, cancel }: EventForm
           <input name="venue" defaultValue={initial?.venue} placeholder="Название площадки и адрес"
             maxLength={100} required />
         </label>
+        {(eventMapAvailable || point) && (
+          <div className="event-map-picker">
+            <div className="event-map-actions">
+              {eventMapAvailable && (
+                <button type="button" className="button secondary" aria-expanded={showMap}
+                  onClick={() => setShowMap((visible) => !visible)}>
+                  {showMap ? 'Свернуть карту' : point ? 'Изменить точку на карте' : 'Указать точку на карте'}
+                </button>
+              )}
+              {point && (
+                <button type="button" className="text-button" onClick={() => setPoint(null)}>Убрать точку</button>
+              )}
+            </div>
+            <p className="muted" role="status">
+              {point && `Выбрана точка ${point.latitude.toFixed(6)}, ${point.longitude.toFixed(6)}`}
+            </p>
+            {showMap && <EventMap point={point} onPick={setPoint} disabled={busy} />}
+          </div>
+        )}
         <div className="date-row">
           <label>
             Начало
@@ -110,19 +130,10 @@ export function EventForm({ initial, onSave, onUnauthorized, cancel }: EventForm
           </label>
           <label>
             Часовой пояс
-            <select name="timeZone" value={timeZone} required onChange={(event) => {
-              setTimeZone(event.currentTarget.value)
+            <TimeZoneSelect value={timeZone} initialTimeZone={initial?.timeZone} onChange={(zone) => {
+              setTimeZone(zone)
               setOccurrence(0)
-            }}>
-              <option value="UTC">UTC</option>
-              {extraTimeZones.map((zone) => <option key={zone} value={zone}>{timeZoneLabel(zone)}</option>)}
-              <optgroup label="Россия">
-                {russianTimeZones.map((zone) => <option key={zone} value={zone}>{timeZoneLabel(zone)}</option>)}
-              </optgroup>
-              <optgroup label="Другие города">
-                {worldTimeZones.map((zone) => <option key={zone} value={zone}>{timeZoneLabel(zone)}</option>)}
-              </optgroup>
-            </select>
+            }} />
           </label>
         </div>
         {instants.length > 1 && (
@@ -151,18 +162,7 @@ export function EventForm({ initial, onSave, onUnauthorized, cancel }: EventForm
           </label>
           <label>
             Валюта
-            <select name="currency" defaultValue={savedCurrency ?? ''}>
-              <option value="">Не выбрана</option>
-              {extraCurrency && <option value={extraCurrency}>{currencyLabel(extraCurrency)}</option>}
-              <optgroup label="Часто используемые">
-                {commonCurrencies.map((code) => <option key={code} value={code}>{currencyLabel(code)}</option>)}
-              </optgroup>
-              {otherCurrencies.length > 0 && (
-                <optgroup label="Другие валюты">
-                  {otherCurrencies.map((code) => <option key={code} value={code}>{currencyLabel(code)}</option>)}
-                </optgroup>
-              )}
-            </select>
+            <CurrencySelect initialCurrency={initial?.currency} />
           </label>
         </div>
         <div className="form-actions">

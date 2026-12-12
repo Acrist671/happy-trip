@@ -5,6 +5,7 @@ import type { EventFields, EventSummary, SingleEvent } from './api'
 import { EventFacts, eventPath, eventStatusLabels, formatEventTime } from './EventDetails'
 import { EventForm } from './EventForm'
 import { EventInvitationPanel } from './EventInvitation'
+import { EventMap, eventMapAvailable, eventMapLink } from './EventMap'
 import { LoadError, Notice } from './feedback'
 import { useResource } from './useResource'
 import type { OnUnauthorized } from './useResource'
@@ -120,6 +121,8 @@ function EventDetail({ eventId, currentUserId, onUnauthorized }: MemberPageProps
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const event = updated ?? (state.status === 'ready' ? state.value : null)
+  const point = typeof event?.latitude === 'number' && typeof event.longitude === 'number'
+    ? { latitude: event.latitude, longitude: event.longitude } : null
   const isOrganizer = event?.organizerId === currentUserId
   const canManage = isOrganizer && event.status === 'UPCOMING'
   const canComplete = isOrganizer && event.status === 'STARTED'
@@ -180,6 +183,12 @@ function EventDetail({ eventId, currentUserId, onUnauthorized }: MemberPageProps
             ) : (
               <>
                 <EventFacts {...event} />
+                {point && (eventMapAvailable ? (
+                  <div className="event-location"><EventMap point={point} /></div>
+                ) : (
+                  <a className="event-location back-link" href={eventMapLink(point)}
+                    target="_blank" rel="noreferrer">Открыть в Яндекс Картах</a>
+                ))}
                 {(canManage || canComplete) && (
                   <div className="member-actions">
                     {error && <Notice>{error}</Notice>}

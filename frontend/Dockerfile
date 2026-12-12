@@ -7,6 +7,7 @@ RUN npm ci
 COPY index.html tsconfig.json vite.config.ts ./
 COPY public/ public/
 COPY src/ src/
+ARG VITE_YANDEX_TILES_API_KEY
 RUN npm run build
 
 FROM nginx:stable-alpine

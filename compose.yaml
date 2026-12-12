@@ -20,7 +20,10 @@ services:
       - postgres
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        VITE_YANDEX_TILES_API_KEY: ${VITE_YANDEX_TILES_API_KEY:-}
     ports:
       - "127.0.0.1:3000:80"
     depends_on:
