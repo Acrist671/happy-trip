@@ -5,6 +5,7 @@ import com.acrist.happytrip.dto.LoginRequest;
 import com.acrist.happytrip.dto.RegisterRequest;
 import com.acrist.happytrip.dto.UserResponse;
 import com.acrist.happytrip.exception.InvalidCredentialsException;
+import com.acrist.happytrip.service.LoginRateLimiter;
 import com.acrist.happytrip.service.RegistrationService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -34,6 +35,7 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository securityContextRepository;
     private final CsrfTokenRepository csrfTokenRepository;
+    private final LoginRateLimiter limiter;
 
     @PostMapping("/register")
     public ResponseEntity<UserResponse> register(
@@ -52,6 +54,7 @@ public class AuthController {
             HttpServletRequest request,
             HttpServletResponse response
     ){
+        limiter.checkAttempt(loginRequest.email());
         Authentication authentication;
 
         try{
